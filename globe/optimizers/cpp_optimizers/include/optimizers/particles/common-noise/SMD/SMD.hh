@@ -39,8 +39,10 @@ public:
   }
 
   virtual result_eigen minimize(function<double(dyn_vector)> f);
+  void set_noise_decay(double noise_decay) { this->noise_decay = noise_decay; }
 
 private:
+  double noise_decay = 1.0;
   Particles_Optimizer *base_opt;
   double gamma;
   double lambda;

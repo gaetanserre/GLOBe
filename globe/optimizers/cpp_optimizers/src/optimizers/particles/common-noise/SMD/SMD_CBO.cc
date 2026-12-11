@@ -21,5 +21,6 @@ void SMD_CBO::set_seed(unsigned long long seed)
 result_eigen SMD_CBO::minimize(function<double(dyn_vector)> f)
 {
   SMD smd(&this->base_opt, this->gamma, this->lambda, this->delta, static_cast<NoiseType>(this->moment), this->name, this->independent_noise);
+  smd.set_noise_decay(this->noise_decay);
   return smd.minimize(f);
 }

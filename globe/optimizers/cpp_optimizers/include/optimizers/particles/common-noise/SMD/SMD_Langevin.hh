@@ -35,8 +35,10 @@ public:
   virtual void set_stop_criterion(double stop_criterion);
   virtual void set_seed(unsigned long long seed);
   virtual result_eigen minimize(function<double(dyn_vector)> f);
+  void set_noise_decay(double noise_decay) { this->noise_decay = noise_decay; }
 
 private:
+  double noise_decay = 1.0;
   Langevin base_opt;
   double gamma;
   double lambda;

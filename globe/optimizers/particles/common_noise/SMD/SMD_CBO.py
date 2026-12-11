@@ -72,6 +72,7 @@ class SMD_CBO(SMD_Optimizer):
         moment="M1",
         independent_noise=True,
         verbose=False,
+        noise_decay=1.0,
         warmup_type=None,
         warmup_iter=0,
     ):
@@ -103,3 +104,4 @@ class SMD_CBO(SMD_Optimizer):
             self.moment,
             independent_noise,
         )
+        self.c_opt.set_noise_decay(noise_decay)

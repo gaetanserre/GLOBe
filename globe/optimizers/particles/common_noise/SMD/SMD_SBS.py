@@ -57,6 +57,7 @@ class SMD_SBS(SMD_Optimizer):
         delta=2.1,
         moment="M1",
         verbose=False,
+        noise_decay=1.0,
         warmup_type=None,
         warmup_iter=0,
     ):
@@ -83,3 +84,4 @@ class SMD_SBS(SMD_Optimizer):
             delta,
             self.moment,
         )
+        self.c_opt.set_noise_decay(noise_decay)

@@ -10,7 +10,7 @@ Eigen::MatrixXd SBS::rbf_grad(const Eigen::MatrixXd &particles, Eigen::MatrixXd 
 {
   *rbf_matrix = rbf(particles, this->sigma);
   Eigen::MatrixXd dxkxy = (particles.array().colwise() * rbf_matrix->colwise().sum().transpose().array()) - (*rbf_matrix * particles).array();
-  return dxkxy;
+  return dxkxy / (this->sigma * this->sigma);
 }
 
 dynamic SBS::compute_dynamics(const Eigen::MatrixXd &particles, const function<double(dyn_vector x)> &f, vector<double> *evals, const int &time)

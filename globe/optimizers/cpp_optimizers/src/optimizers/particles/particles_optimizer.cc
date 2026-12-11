@@ -7,11 +7,8 @@
 
 void Particles_Optimizer::update_particles(Eigen::MatrixXd *particles, function<double(dyn_vector x)> f, vector<double> *all_evals, vector<dyn_vector> *samples, int &t)
 {
-  Eigen::MatrixXd *particles_old_ptr;
-  if (this->filter != nullptr)
-  {
-    particles_old_ptr = new Eigen::MatrixXd(*particles);
-  }
+  // Copy of the particles before the update, used by the filter
+  const Eigen::MatrixXd particles_old = this->filter != nullptr ? *particles : Eigen::MatrixXd();
 
   vector<double> evals((*particles).rows());
   for (int i = 0; i < particles->rows(); i++)
@@ -30,11 +27,12 @@ void Particles_Optimizer::update_particles(Eigen::MatrixXd *particles, function<
   {
     all_evals->push_back(evals[j]);
     particles->row(j) += sqrt(dt) * dyn.noise.row(j);
-    particles->row(j) = clip_vector(particles->row(j), this->bounds);
+    particles->row(j) = reflect_vector(particles->row(j), this->bounds);
   }
   if (this->filter != nullptr)
   {
-    this->filter->step(particles_old_ptr, particles);
+    Eigen::MatrixXd old_copy = particles_old;
+    this->filter->step(&old_copy, particles);
   }
 }
 
@@ -62,23 +60,27 @@ void init_particles(int warmup_iter, vec_bounds bounds, function<double(dyn_vect
   }
 }
 
-result_eigen Particles_Optimizer::minimize(function<double(dyn_vector)> f)
+void Particles_Optimizer::initialize_particles(Eigen::MatrixXd *particles, function<double(dyn_vector)> f)
 {
-  vector<double> all_evals;
-  vector<dyn_vector> samples;
-  Eigen::MatrixXd particles(this->n_particles, this->bounds.size());
-
   if (this->warmup_type == WarmUpType::CMAES && this->warmup_iter > 0)
   {
-    init_particles(this->warmup_iter, this->bounds, f, &particles, this->re);
+    init_particles(this->warmup_iter, this->bounds, f, particles, this->re);
   }
   else
   {
     for (int i = 0; i < this->n_particles; i++)
     {
-      particles.row(i) = unif_random_vector(this->re, this->bounds);
+      particles->row(i) = unif_random_vector(this->re, this->bounds);
     }
   }
+}
+
+result_eigen Particles_Optimizer::minimize(function<double(dyn_vector)> f)
+{
+  vector<double> all_evals;
+  vector<dyn_vector> samples;
+  Eigen::MatrixXd particles(this->n_particles, this->bounds.size());
+  this->initialize_particles(&particles, f);
   for (int i = 0; i < this->iter; i++)
   {
     if (this->batch_size > 0)

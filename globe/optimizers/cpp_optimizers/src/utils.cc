@@ -146,3 +146,23 @@ dyn_vector clip_vector(dyn_vector x, vec_bounds &bounds)
   }
   return res;
 }
+
+/*
+ * Mirror reflection of x on the boundary of the box, coordinate by coordinate.
+ * A coordinate that leaves [lo, hi] bounces on the bounds until it is inside.
+ */
+dyn_vector reflect_vector(dyn_vector x, vec_bounds &bounds)
+{
+  dyn_vector res = x;
+  for (int i = 0; i < x.size(); i++)
+  {
+    double lo = bounds[i][0], w = bounds[i][1] - bounds[i][0];
+    // Two bounces make a round trip of length 2w, so only x(i) - lo modulo 2w matters
+    double y = fmod(x(i) - lo, 2 * w);
+    if (y < 0) // fmod keeps the sign of x(i) - lo
+      y += 2 * w;
+    // First half of the round trip: going up from lo. Second half: going down from hi.
+    res(i) = lo + (y > w ? 2 * w - y : y);
+  }
+  return res;
+}

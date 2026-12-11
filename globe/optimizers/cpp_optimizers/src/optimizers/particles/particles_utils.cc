@@ -10,7 +10,7 @@ double log_sum_exp(double *begin, double *end)
   if (begin == end)
     return 0;
   double max_elem = *max_element(begin, end);
-  double sum = accumulate(begin, end, 0,
+  double sum = accumulate(begin, end, 0.0,
                           [max_elem](double a, double b)
                           { return a + exp(b - max_elem); });
   return max_elem + log(sum);
@@ -54,7 +54,7 @@ Eigen::MatrixXd pairwise_dist(const Eigen::MatrixXd &particles)
 Eigen::MatrixXd rbf(const Eigen::MatrixXd &particles, const double &sigma)
 {
   Eigen::MatrixXd pdists = pairwise_dist(particles);
-  return (-pdists / (2 * sigma * sigma)).array().exp();
+  return (-pdists.array().square() / (2 * sigma * sigma)).exp();
 }
 
 dyn_vector gradient(dyn_vector x, const function<double(dyn_vector x)> &f, double *f_x, double tol)

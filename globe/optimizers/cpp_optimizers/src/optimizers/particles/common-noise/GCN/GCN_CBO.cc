@@ -20,6 +20,7 @@ void GCN_CBO::set_seed(unsigned long long seed)
 
 result_eigen GCN_CBO::minimize(function<double(dyn_vector)> f)
 {
-  GCN gcn(&this->base_opt, this->sigma, this->name, this->independent_noise);
+  GCN gcn(&this->base_opt, this->sigma, this->gamma, this->name, this->independent_noise);
+  gcn.set_noise_decay(this->noise_decay);
   return gcn.minimize(f);
 }

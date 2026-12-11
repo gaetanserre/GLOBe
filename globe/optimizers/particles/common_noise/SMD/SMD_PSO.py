@@ -60,6 +60,7 @@ class SMD_PSO(SMD_Optimizer):
         moment="M1",
         filter_type=None,
         verbose=False,
+        noise_decay=1.0,
         warmup_type=None,
         warmup_iter=0,
     ):
@@ -87,3 +88,4 @@ class SMD_PSO(SMD_Optimizer):
             delta,
             self.moment,
         )
+        self.c_opt.set_noise_decay(noise_decay)

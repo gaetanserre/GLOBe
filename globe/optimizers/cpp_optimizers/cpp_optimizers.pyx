@@ -171,6 +171,7 @@ cdef extern from "include/optimizers/particles/common-noise/SMD/SMD_Langevin.hh"
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -192,6 +193,7 @@ cdef extern from "include/optimizers/particles/common-noise/SMD/SMD_SBS.hh":
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -218,6 +220,7 @@ cdef extern from "include/optimizers/particles/common-noise/SMD/SMD_CBO.hh":
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -240,6 +243,7 @@ cdef extern from "include/optimizers/particles/common-noise/SMD/SMD_PSO.hh":
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -277,10 +281,12 @@ cdef extern from "include/optimizers/particles/common-noise/GCN/GCN_CBO.hh":
       int warmup_type,
       int warmup_iter,
       double sigma_cn,
+      double gamma_cn,
       bool independent_noise
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -295,10 +301,12 @@ cdef extern from "include/optimizers/particles/common-noise/GCN/GCN_SBS.hh":
       int filter_type,
       int warmup_type,
       int warmup_iter,
-      double sigma_cn
+      double sigma_cn,
+      double gamma_cn
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -314,10 +322,12 @@ cdef extern from "include/optimizers/particles/common-noise/GCN/GCN_Langevin.hh"
       int warmup_type,
       int warmup_iter,
       double sigma_cn,
+      double gamma_cn,
       bool independent_noise
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -333,10 +343,12 @@ cdef extern from "include/optimizers/particles/common-noise/GCN/GCN_PSO.hh":
       int filter_type,
       int warmup_type,
       int warmup_iter,
-      double sigma_cn
+      double sigma_cn,
+      double gamma_cn
     )
     pair[vector[double], double] py_minimize(PyObject* f)
     void set_stop_criterion(double stop_criterion)
+    void set_noise_decay(double noise_decay)
     void set_seed(unsigned long long seed)
     unsigned long long get_seed()
 
@@ -694,6 +706,9 @@ cdef class SMD_Langevin:
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
 
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
+
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
 
@@ -727,6 +742,9 @@ cdef class SMD_SBS:
 
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
+
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
 
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
@@ -767,6 +785,9 @@ cdef class SMD_CBO:
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
 
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
+
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
 
@@ -801,6 +822,9 @@ cdef class SMD_PSO:
 
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
+
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
 
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
@@ -856,9 +880,10 @@ cdef class GCN_CBO:
     int warmup_type,
     int warmup_iter,
     double sigma_cn,
+    double gamma_cn,
     bool independent_noise
   ):
-    self.thisptr = new CGCN_CBO(bounds, n_particles, iter, dt, lambda_, epsilon, beta, sigma, alpha, filter_type, warmup_type, warmup_iter, sigma_cn, independent_noise)
+    self.thisptr = new CGCN_CBO(bounds, n_particles, iter, dt, lambda_, epsilon, beta, sigma, alpha, filter_type, warmup_type, warmup_iter, sigma_cn, gamma_cn, independent_noise)
 
   def minimize(self, f):
     py_init()
@@ -868,6 +893,9 @@ cdef class GCN_CBO:
 
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
+
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
 
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
@@ -887,9 +915,10 @@ cdef class GCN_SBS:
     int filter_type,
     int warmup_type,
     int warmup_iter,
-    double sigma_cn
+    double sigma_cn,
+    double gamma_cn
   ):
-    self.thisptr = new CGCN_SBS(bounds, n_particles, iter, dt, sigma, filter_type, warmup_type, warmup_iter, sigma_cn)
+    self.thisptr = new CGCN_SBS(bounds, n_particles, iter, dt, sigma, filter_type, warmup_type, warmup_iter, sigma_cn, gamma_cn)
 
   def minimize(self, f):
     py_init()
@@ -899,6 +928,9 @@ cdef class GCN_SBS:
   
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
+
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
 
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
@@ -919,9 +951,10 @@ cdef class GCN_Langevin:
     int warmup_type,
     int warmup_iter,
     double sigma_cn,
+    double gamma_cn,
     bool independent_noise
   ):
-    self.thisptr = new CGCN_Langevin(bounds, n_particles, iter, dt, beta, filter_type, warmup_type, warmup_iter, sigma_cn, independent_noise)
+    self.thisptr = new CGCN_Langevin(bounds, n_particles, iter, dt, beta, filter_type, warmup_type, warmup_iter, sigma_cn, gamma_cn, independent_noise)
 
   def minimize(self, f):
     py_init()
@@ -931,6 +964,9 @@ cdef class GCN_Langevin:
 
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
+
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
 
   def set_seed(self, seed):
     self.thisptr.set_seed(seed)
@@ -951,9 +987,10 @@ cdef class GCN_PSO:
     int filter_type,
     int warmup_type,
     int warmup_iter,
-    double sigma_cn
+    double sigma_cn,
+    double gamma_cn
   ):
-    self.thisptr = new CGCN_PSO(bounds, n_particles, iter, dt, beta, alpha, filter_type, warmup_type, warmup_iter, sigma_cn)
+    self.thisptr = new CGCN_PSO(bounds, n_particles, iter, dt, beta, alpha, filter_type, warmup_type, warmup_iter, sigma_cn, gamma_cn)
 
   def minimize(self, f):
     py_init()
@@ -963,3 +1000,12 @@ cdef class GCN_PSO:
 
   def set_stop_criterion(self, stop_criterion):
     self.thisptr.set_stop_criterion(stop_criterion)
+
+  def set_noise_decay(self, noise_decay):
+    self.thisptr.set_noise_decay(noise_decay)
+
+  def set_seed(self, seed):
+    self.thisptr.set_seed(seed)
+
+  def get_seed(self):
+    return self.thisptr.get_seed()

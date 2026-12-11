@@ -20,6 +20,7 @@ void GCN_PSO::set_seed(unsigned long long seed)
 
 result_eigen GCN_PSO::minimize(function<double(dyn_vector)> f)
 {
-  GCN gcn(&this->base_opt, this->sigma, this->name, false);
+  GCN gcn(&this->base_opt, this->sigma, this->gamma, this->name, false);
+  gcn.set_noise_decay(this->noise_decay);
   return gcn.minimize(f);
 }

@@ -19,7 +19,7 @@ common_dynamic SMD::m2_dynamic(const Eigen::MatrixXd &particles, const int &idx)
   for (int dim = 0; dim < d; dim++)
   {
     double moment = compute_moment(particles, 2, dim);
-    drift(dim) = particles(idx, dim) * (this->delta - 3 / 2) / (4 * pow(this->lambda + moment, 2));
+    drift(dim) = particles(idx, dim) * (this->delta - 1.5) / (4 * pow(this->lambda + moment, 2));
     noise(dim) = particles(idx, dim) / (2 * (this->lambda + moment));
   }
   return {drift, noise.asDiagonal()};
@@ -34,7 +34,7 @@ common_dynamic SMD::var_dynamic(const Eigen::MatrixXd &particles, const int &idx
   {
     double res[2];
     compute_mean_variance(particles, dim, res);
-    drift(dim) = (particles(idx, dim) - res[0]) * (this->delta - 3 / 2) / (4 * pow(this->lambda + res[1], 2));
+    drift(dim) = (particles(idx, dim) - res[0]) * (this->delta - 1.5) / (4 * pow(this->lambda + res[1], 2));
     noise(dim) = (particles(idx, dim) - res[0]) / (2 * (this->lambda + res[1]));
   }
   return {drift, noise.asDiagonal()};
@@ -63,6 +63,9 @@ int get_common_dim(NoiseType noise_type, int d)
 
 void SMD::update_particles(Eigen::MatrixXd *particles, function<double(dyn_vector x)> f, vector<double> *all_evals, vector<dyn_vector> *samples, const int &time_)
 {
+  // Copy of the particles before the update, used by the filter of the host
+  const Eigen::MatrixXd particles_old = this->base_opt->filter != nullptr ? *particles : Eigen::MatrixXd();
+
   vector<double> evals((*particles).rows());
   for (int i = 0; i < particles->rows(); i++)
   {
@@ -86,6 +89,8 @@ void SMD::update_particles(Eigen::MatrixXd *particles, function<double(dyn_vecto
       get_common_dim(this->noise_type, particles->cols()),
       0, 1);
 
+  const double gamma_t = this->gamma * pow(this->noise_decay, time_);
+  const Eigen::MatrixXd frozen = *particles;
   for (int j = 0; j < particles->rows(); j++)
   {
     all_evals->push_back(evals[j]);
@@ -93,25 +98,31 @@ void SMD::update_particles(Eigen::MatrixXd *particles, function<double(dyn_vecto
     common_dynamic common_dynamic;
     if (this->noise_type == NoiseType::M1)
     {
-      common_dynamic = this->m1_dynamic(*particles, j);
+      common_dynamic = this->m1_dynamic(frozen, j);
     }
     else if (this->noise_type == NoiseType::M2)
     {
-      common_dynamic = this->m2_dynamic(*particles, j);
+      common_dynamic = this->m2_dynamic(frozen, j);
     }
     else if (this->noise_type == NoiseType::VAR)
     {
-      common_dynamic = this->var_dynamic(*particles, j);
+      common_dynamic = this->var_dynamic(frozen, j);
     }
     else if (this->noise_type == NoiseType::MVAR)
     {
-      common_dynamic = this->mean_var_dynamic(*particles, j);
+      common_dynamic = this->mean_var_dynamic(frozen, j);
     }
 
     // Noise, common drift, and common noise update
-    particles->row(j) += dt * this->gamma * common_dynamic.drift.transpose() + sqrt(dt) * this->gamma * (common_dynamic.noise * common_noise).transpose();
+    particles->row(j) += dt * gamma_t * common_dynamic.drift.transpose() + sqrt(dt) * gamma_t * (common_dynamic.noise * common_noise).transpose();
 
-    particles->row(j) = clip_vector(particles->row(j), this->base_opt->bounds);
+    particles->row(j) = reflect_vector(particles->row(j), this->base_opt->bounds);
+  }
+  // Filter of the host, as in Particles_Optimizer::update_particles
+  if (this->base_opt->filter != nullptr)
+  {
+    Eigen::MatrixXd old_copy = particles_old;
+    this->base_opt->filter->step(&old_copy, particles);
   }
 }
 
@@ -120,10 +131,7 @@ result_eigen SMD::minimize(function<double(dyn_vector)> f)
   vector<double> all_evals;
   vector<dyn_vector> samples;
   Eigen::MatrixXd particles(this->base_opt->n_particles, this->base_opt->bounds.size());
-  for (int i = 0; i < this->base_opt->n_particles; i++)
-  {
-    particles.row(i) = unif_random_vector(this->base_opt->re, this->base_opt->bounds);
-  }
+  this->base_opt->initialize_particles(&particles, f);
   for (int i = 0; i < this->base_opt->iter; i++)
   {
     this->update_particles(&particles, f, &all_evals, &samples, i);

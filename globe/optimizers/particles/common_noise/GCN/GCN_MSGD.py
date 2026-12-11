@@ -28,6 +28,8 @@ class GCN_MSGD(Particles_Optimizer):
         The number of warmup iterations. Default is 0.
     sigma_noise : float
         The kernel bandwidth for the common noise.
+    gamma : float
+        The intensity of the common noise.
     verbose : bool
         Whether to print information about the optimization process.
     """
@@ -40,7 +42,9 @@ class GCN_MSGD(Particles_Optimizer):
         dt=0.1,
         filter_type=None,
         sigma_noise=1,
+        gamma=1,
         verbose=False,
+        noise_decay=1.0,
         warmup_type=None,
         warmup_iter=0,
     ):
@@ -62,5 +66,7 @@ class GCN_MSGD(Particles_Optimizer):
             self.warmup_type,
             warmup_iter,
             sigma_noise,
+            gamma,
             False,
         )
+        self.c_opt.set_noise_decay(noise_decay)
